@@ -1,0 +1,88 @@
+.wpac-panel .wpac-stats {
+	margin: 12px 0;
+	font-size: 12px;
+	opacity: 0.85;
+}
+
+.wpac-badge {
+	display: inline-block;
+	font-size: 11px;
+	line-height: 1.4;
+	padding: 1px 6px;
+	border-radius: 3px;
+	margin: 0 4px 6px 0;
+	vertical-align: middle;
+}
+
+.wpac-badge-spelling {
+	background: #e7f5fe;
+	color: #0a4b78;
+}
+
+.wpac-badge-semantic {
+	background: #f0f6e8;
+	color: #2a5a0a;
+}
+
+.wpac-badge-soft {
+	background: #f6f7f7;
+	color: #50575e;
+}
+
+.wpac-similar {
+	display: block;
+	margin: 8px 0;
+	font-size: 12px;
+}
+
+.wpac-reviews {
+	margin-top: 12px;
+}
+
+.wpac-reviews h3,
+.wpac-reviews h4 {
+	margin: 0 0 8px;
+	font-size: 13px;
+}
+
+.wpac-review-item {
+	border-top: 1px solid #dcdcde;
+	padding: 10px 0;
+}
+
+.wpac-review-context {
+	margin: 0 0 6px;
+	font-size: 12px;
+	color: #646970;
+	line-height: 1.4;
+}
+
+.wpac-review-original {
+	margin: 0 0 8px;
+}
+
+.wpac-review-actions {
+	display: flex;
+	gap: 6px;
+	margin-top: 8px;
+}
+
+.wpac-apply-reviews {
+	margin-top: 10px !important;
+}
+
+.wpac-status {
+	margin: 8px 0;
+	padding: 8px 10px;
+	background: #f0f6fc;
+	border-left: 3px solid #2271b1;
+}
+
+.wpac-status-error {
+	background: #fcf0f1;
+	border-left-color: #d63638;
+}
+
+#wpac-classic-root .button {
+	margin-right: 4px;
+}
