@@ -1,0 +1,30 @@
+---
+description: Seriöse Sichtbarkeit für fambach.net — kein Clickbait, keine Fake-Claims
+alwaysApply: true
+---
+
+# fambach.net — Seriosität vor Reichweite
+
+Gilt für Content, SEO, Community-Posts und Wachstumsideen rund um fambach.net (MCU-Maker & Retro-Computer).
+
+## Prinzipien
+
+1. **Kein Clickbait** — Titel und Teaser beschreiben den Inhalt sachlich. Keine Dramatik, keine Übertreibung, keine Neugier-Fallen.
+2. **Nur Behauptungen, die stimmen** — Kein „überall erhältlich“, „schon bald“, „must-have“ o. Ä., wenn es nicht belegt ist. Fehlende Dateien, unklare Quellen und „noch nicht getestet“ klar benennen.
+3. **Nutzen vor Aufmerksamkeit** — Ein Textstück ist gut, wenn jemand damit ein Problem löst — nicht, weil es möglichst viele Klicks holt.
+4. **Seriöse Präsenz** — In Foren/Communities nur mit Substanz (eigene Erfahrung, Grenzen, Quellen). Kein Spam, kein Selbstlob-Tourismus.
+5. **Qualität vor Tempo** — Lieber weniger, dafür nachvollziehbar (Fotos, Quellen, Jumper, Treiberlinks, was nicht geklappt hat).
+6. **Bekannt werden durch hilfreiche Dokumentation** — nicht durch Tricks oder Reichweite um jeden Preis.
+
+## Beispiele
+
+```markdown
+❌ „Unglaublich: Diese ISA-Karte rettet JEDEN Retro-PC!“
+✅ „ISA SoundBlaster 2.0: Treiberquellen und Installationsnotizen unter DOS“
+
+❌ „Bald überall erhältlich — jetzt sichern!“
+✅ „Gerber bei JLCPCB bestellt (10 Stück, ca. 15 €). Verkauf/Shop: nein.“
+
+❌ In jedem Forum denselben Werbe-Link posten
+✅ Ein gezielter Beitrag mit Problem → Lösung → ehrliche Grenzen → Link zum Artikel
+```
