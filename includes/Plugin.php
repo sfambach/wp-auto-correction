@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WpAutoCorrection;
 
+use WpAutoCorrection\Admin\BulkPage;
 use WpAutoCorrection\Admin\EditorUi;
 use WpAutoCorrection\Admin\SettingsPage;
 use WpAutoCorrection\Api\RestController;
@@ -51,6 +52,7 @@ final class Plugin {
 		);
 
 		( new SettingsPage() )->register();
+		( new BulkPage() )->register();
 		( new RestController() )->register();
 		( new EditorUi() )->register();
 	}

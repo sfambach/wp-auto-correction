@@ -11,6 +11,7 @@ namespace WpAutoCorrection\Semantic;
 
 use WpAutoCorrection\Correction\Corrector;
 use WpAutoCorrection\Correction\HtmlTextMapper;
+use WpAutoCorrection\Profile\StyleProfile;
 use WpAutoCorrection\Settings;
 use WP_Error;
 
@@ -80,11 +81,13 @@ final class Analyzer {
 			);
 		}
 
-		$issues = $this->provider->analyze(
+		$profile = new StyleProfile();
+		$issues  = $this->provider->analyze(
 			$combined,
 			$language,
 			array(
 				'patterns' => $this->patterns->for_prompt(),
+				'profile'  => $profile->for_prompt(),
 			)
 		);
 
@@ -108,11 +111,17 @@ final class Analyzer {
 			static fn( array $p ): string => (string) ( $p['pattern_key'] ?? '' ),
 			$this->patterns->all()
 		);
+		$ignored_keys = array_map( 'strval', (array) ( $profile->extras()['ignored_pattern_keys'] ?? array() ) );
 
 		foreach ( $issues as $issue ) {
 			$original   = (string) ( $issue['original'] ?? '' );
 			$suggestion = (string) ( $issue['suggestion'] ?? '' );
 			if ( '' === $original || '' === $suggestion ) {
+				continue;
+			}
+
+			$pattern = (string) ( $issue['pattern_key'] ?? '' );
+			if ( '' !== $pattern && in_array( $pattern, $ignored_keys, true ) ) {
 				continue;
 			}
 

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WpAutoCorrection\Admin;
 
+use WpAutoCorrection\Profile\StyleProfile;
 use WpAutoCorrection\Semantic\PatternStore;
 use WpAutoCorrection\Settings;
 
@@ -28,6 +29,7 @@ final class SettingsPage {
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
 		add_action( 'admin_post_wpac_clear_patterns', array( $this, 'clear_patterns' ) );
+		add_action( 'admin_post_wpac_save_profile', array( $this, 'save_profile' ) );
 	}
 
 	/**
@@ -56,6 +58,35 @@ final class SettingsPage {
 				'default'           => Settings::defaults(),
 			)
 		);
+	}
+
+	/**
+	 * Save style profile extras.
+	 */
+	public function save_profile(): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Keine Berechtigung.', 'wp-auto-correction' ) );
+		}
+		check_admin_referer( 'wpac_save_profile' );
+
+		( new StyleProfile() )->update_extras(
+			array(
+				'ignored_pattern_keys'         => isset( $_POST['ignored_pattern_keys'] ) ? wp_unslash( (string) $_POST['ignored_pattern_keys'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+				'notes'                        => isset( $_POST['profile_notes'] ) ? wp_unslash( (string) $_POST['profile_notes'] ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+				'preferred_sentence_max_words' => isset( $_POST['preferred_sentence_max_words'] ) ? (int) $_POST['preferred_sentence_max_words'] : 28,
+			)
+		);
+
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'            => 'wp-auto-correction',
+					'profile_saved'   => '1',
+				),
+				admin_url( 'options-general.php' )
+			)
+		);
+		exit;
 	}
 
 	/**
@@ -93,13 +124,17 @@ final class SettingsPage {
 			? implode( "\n", $settings['custom_dictionary'] )
 			: '';
 		$patterns   = ( new PatternStore() )->all();
+		$profile    = ( new StyleProfile() )->snapshot();
 		?>
 		<div class="wrap wpac-settings">
 			<h1><?php echo esc_html__( 'WP Auto Correction', 'wp-auto-correction' ); ?></h1>
-			<p><?php echo esc_html__( 'Stufe 1: Tippfehler · Stufe 2: Verständlichkeit · Stufe 3: Hilfe beim Tippen (geplant).', 'wp-auto-correction' ); ?></p>
+			<p><?php echo esc_html__( 'Stufen 1–6: Tippfehler, Verständlichkeit, Live-Hilfe, Vorlesen, Stilprofil, Bulk-Aufräumen.', 'wp-auto-correction' ); ?></p>
 
 			<?php if ( isset( $_GET['patterns_cleared'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
 				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Gelernte Muster gelöscht.', 'wp-auto-correction' ); ?></p></div>
+			<?php endif; ?>
+			<?php if ( isset( $_GET['profile_saved'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
+				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Stilprofil gespeichert.', 'wp-auto-correction' ); ?></p></div>
 			<?php endif; ?>
 
 			<form method="post" action="options.php">
@@ -285,16 +320,66 @@ final class SettingsPage {
 						<th scope="row"><?php esc_html_e( 'Live-Schreibhilfe', 'wp-auto-correction' ); ?></th>
 						<td>
 							<label>
-								<input type="checkbox" disabled />
-								<?php esc_html_e( 'Während des Schreibens Vorschläge einblenden (kommt in Stufe 3)', 'wp-auto-correction' ); ?>
+								<input type="checkbox" name="<?php echo esc_attr( Settings::OPTION_KEY ); ?>[live_assist_enabled]" value="1" <?php checked( ! empty( $settings['live_assist_enabled'] ) ); ?> />
+								<?php esc_html_e( 'Während des Schreibens sanfte Hinweise in der Seitenleiste zeigen', 'wp-auto-correction' ); ?>
 							</label>
-							<input type="hidden" name="<?php echo esc_attr( Settings::OPTION_KEY ); ?>[live_assist_enabled]" value="0" />
-							<p class="description"><?php esc_html_e( 'Geplant: sanfte Hinweise schon beim Formulieren, nicht erst danach.', 'wp-auto-correction' ); ?></p>
+							<p>
+								<label for="wpac_live_delay"><?php esc_html_e( 'Wartezeit (ms)', 'wp-auto-correction' ); ?></label>
+								<input type="number" min="800" max="10000" step="100" id="wpac_live_delay" name="<?php echo esc_attr( Settings::OPTION_KEY ); ?>[live_assist_delay]" value="<?php echo esc_attr( (string) (int) $settings['live_assist_delay'] ); ?>" />
+							</p>
 						</td>
 					</tr>
 				</table>
 
+				<h2><?php esc_html_e( 'Stufe 4 – Vorlesen', 'wp-auto-correction' ); ?></h2>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Vorlesen aktiv', 'wp-auto-correction' ); ?></th>
+						<td>
+							<label>
+								<input type="checkbox" name="<?php echo esc_attr( Settings::OPTION_KEY ); ?>[read_aloud_enabled]" value="1" <?php checked( ! empty( $settings['read_aloud_enabled'] ) ); ?> />
+								<?php esc_html_e( 'Buttons zum Vorlesen im Editor anzeigen (Browser-Sprachausgabe)', 'wp-auto-correction' ); ?>
+							</label>
+						</td>
+					</tr>
+				</table>
+
+				<h2><?php esc_html_e( 'Stufe 6 – Bulk', 'wp-auto-correction' ); ?></h2>
+				<p><?php esc_html_e( 'Alte Beiträge aufräumen unter Werkzeuge → Auto Correction Bulk.', 'wp-auto-correction' ); ?>
+					<a href="<?php echo esc_url( admin_url( 'tools.php?page=wpac-bulk' ) ); ?>"><?php esc_html_e( 'Bulk öffnen', 'wp-auto-correction' ); ?></a>
+				</p>
+
 				<?php submit_button( __( 'Einstellungen speichern', 'wp-auto-correction' ) ); ?>
+			</form>
+
+			<hr />
+			<h2><?php esc_html_e( 'Stufe 5 – Stilprofil', 'wp-auto-correction' ); ?></h2>
+			<p><?php echo esc_html( sprintf( __( 'Wörterbuch: %1$d · Gelernte Muster: %2$d', 'wp-auto-correction' ), (int) $profile['dictionary_count'], (int) $profile['pattern_count'] ) ); ?></p>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="wpac_save_profile" />
+				<?php wp_nonce_field( 'wpac_save_profile' ); ?>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><label for="wpac_max_words"><?php esc_html_e( 'Max. Wörter pro Satz (Ziel)', 'wp-auto-correction' ); ?></label></th>
+						<td>
+							<input type="number" min="10" max="80" id="wpac_max_words" name="preferred_sentence_max_words" value="<?php echo esc_attr( (string) (int) $profile['preferred_sentence_max_words'] ); ?>" />
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="wpac_ignored_keys"><?php esc_html_e( 'Ignorierte Muster-Keys', 'wp-auto-correction' ); ?></label></th>
+						<td>
+							<textarea id="wpac_ignored_keys" name="ignored_pattern_keys" rows="4" class="large-text code"><?php echo esc_textarea( implode( "\n", (array) $profile['ignored_pattern_keys'] ) ); ?></textarea>
+							<p class="description"><?php esc_html_e( 'Ein Key pro Zeile – diese Semantik-Typen werden nicht mehr gemeldet.', 'wp-auto-correction' ); ?></p>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label for="wpac_profile_notes"><?php esc_html_e( 'Notizen für die KI', 'wp-auto-correction' ); ?></label></th>
+						<td>
+							<textarea id="wpac_profile_notes" name="profile_notes" rows="3" class="large-text"><?php echo esc_textarea( (string) $profile['notes'] ); ?></textarea>
+						</td>
+					</tr>
+				</table>
+				<?php submit_button( __( 'Stilprofil speichern', 'wp-auto-correction' ) ); ?>
 			</form>
 
 			<?php if ( $patterns ) : ?>

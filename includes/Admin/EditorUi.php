@@ -163,9 +163,12 @@ final class EditorUi {
 				'postId'    => (int) $post_id,
 				'reviews'   => $reviews,
 				'settings'  => array(
-					'language'        => Settings::get( 'language', 'de-DE' ),
-					'mode'            => Settings::get( 'auto_apply_mode', 'safe' ),
-					'semanticEnabled' => (bool) Settings::get( 'semantic_enabled', true ),
+					'language'           => Settings::get( 'language', 'de-DE' ),
+					'mode'               => Settings::get( 'auto_apply_mode', 'safe' ),
+					'semanticEnabled'    => (bool) Settings::get( 'semantic_enabled', true ),
+					'liveAssistEnabled'  => (bool) Settings::get( 'live_assist_enabled', false ),
+					'liveAssistDelay'    => (int) Settings::get( 'live_assist_delay', 1800 ),
+					'readAloudEnabled'   => (bool) Settings::get( 'read_aloud_enabled', true ),
 				),
 				'i18n'      => array(
 					'title'           => __( 'Auto Correction', 'wp-auto-correction' ),
@@ -186,6 +189,11 @@ final class EditorUi {
 					'applySimilar'    => __( 'Ähnliche Probleme genauso beheben', 'wp-auto-correction' ),
 					'typeSpelling'    => __( 'Tippfehler', 'wp-auto-correction' ),
 					'typeSemantic'    => __( 'Verständlichkeit', 'wp-auto-correction' ),
+					'liveHints'       => __( 'Hinweise beim Tippen', 'wp-auto-correction' ),
+					'readAloud'       => __( 'Text vorlesen', 'wp-auto-correction' ),
+					'readReviews'     => __( 'Rückfragen vorlesen', 'wp-auto-correction' ),
+					'stopReading'     => __( 'Stopp', 'wp-auto-correction' ),
+					'ignorePattern'   => __( 'Diesen Fehlertyp künftig ignorieren', 'wp-auto-correction' ),
 				),
 			)
 		);

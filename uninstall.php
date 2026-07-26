@@ -13,6 +13,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 
 delete_option( 'wpac_settings' );
 delete_option( 'wpac_semantic_patterns' );
+delete_option( 'wpac_style_profile' );
 
 // Pending reviews are post meta; remove them.
 global $wpdb;

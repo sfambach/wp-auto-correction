@@ -9,8 +9,11 @@ declare(strict_types=1);
 
 namespace WpAutoCorrection\Api;
 
+use WpAutoCorrection\Assist\LiveAssist;
+use WpAutoCorrection\Correction\BulkCorrector;
 use WpAutoCorrection\Correction\Corrector;
 use WpAutoCorrection\Correction\Pipeline;
+use WpAutoCorrection\Profile\StyleProfile;
 use WpAutoCorrection\Semantic\PatternStore;
 use WpAutoCorrection\Settings;
 use WP_Error;
@@ -86,6 +89,90 @@ final class RestController {
 				),
 			)
 		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/live-hint',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'live_hint' ),
+				'permission_callback' => static fn(): bool => current_user_can( 'edit_posts' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/bulk/correct',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'bulk_correct' ),
+				'permission_callback' => static fn(): bool => current_user_can( 'edit_posts' ),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/profile',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( $this, 'get_profile' ),
+				'permission_callback' => static fn(): bool => current_user_can( 'edit_posts' ),
+			)
+		);
+	}
+
+	/**
+	 * Live writing hints (stage 3).
+	 *
+	 * @param WP_REST_Request $request Request.
+	 */
+	public function live_hint( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		if ( ! Settings::get( 'live_assist_enabled', false ) ) {
+			return new WP_REST_Response(
+				array(
+					'hints'   => array(),
+					'count'   => 0,
+					'enabled' => false,
+				),
+				200
+			);
+		}
+
+		$text     = (string) $request->get_param( 'text' );
+		$language = (string) ( $request->get_param( 'language' ) ?: Settings::get( 'language', 'de-DE' ) );
+		$result   = ( new LiveAssist() )->hint( $text, $language );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		$result['enabled'] = true;
+		return new WP_REST_Response( $result, 200 );
+	}
+
+	/**
+	 * Bulk-correct one post (stage 6).
+	 *
+	 * @param WP_REST_Request $request Request.
+	 */
+	public function bulk_correct( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$post_id = (int) $request->get_param( 'post_id' );
+		$result  = ( new BulkCorrector() )->correct_one(
+			$post_id,
+			array(
+				'include_semantic' => (bool) $request->get_param( 'include_semantic' ),
+				'dry_run'          => (bool) $request->get_param( 'dry_run' ),
+			)
+		);
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		return new WP_REST_Response( $result, 200 );
+	}
+
+	/**
+	 * Style profile snapshot (stage 5).
+	 */
+	public function get_profile(): WP_REST_Response {
+		return new WP_REST_Response( ( new StyleProfile() )->snapshot(), 200 );
 	}
 
 	/**
@@ -299,6 +386,11 @@ final class RestController {
 				}
 			} elseif ( 'pending' === $action ) {
 				$remaining[] = $item;
+			} else {
+				// skip: optionally learn to ignore this pattern type.
+				if ( ! empty( $decision['ignore_pattern'] ) && ! empty( $item['pattern_key'] ) ) {
+					( new StyleProfile() )->ignore_pattern_key( (string) $item['pattern_key'] );
+				}
 			}
 			unset( $by_id[ $id ] );
 		}

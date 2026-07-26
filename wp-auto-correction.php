@@ -3,7 +3,7 @@
  * Plugin Name:       WP Auto Correction
  * Plugin URI:        https://github.com/stefan/wp-auto-correction
  * Description:       Korrigiert Tipp- und Schreibfehler in Beiträgen und Seiten automatisch – mit Rückfragen nur bei unklaren Fällen.
- * Version:           1.1.0
+ * Version:           1.2.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            Stefan
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WPAC_VERSION', '1.1.0' );
+define( 'WPAC_VERSION', '1.2.0' );
 define( 'WPAC_PLUGIN_FILE', __FILE__ );
 define( 'WPAC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPAC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );

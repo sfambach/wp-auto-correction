@@ -4,15 +4,16 @@ WordPress-Plugin: Tippfehler und Verständlichkeit in Beiträgen/Seiten korrigie
 
 ## Dokumentation
 
-- [Konzept & Roadmap](docs/KONZEPT.md) – Stufen 1–3, Pipeline, nächste Schritte
+- [Konzept & Roadmap](docs/KONZEPT.md) – Stufen 1–6
 - [Einstellungen](docs/EINSTELLUNGEN.md) – Defaults und empfohlene Konfiguration
 - [readme.txt](readme.txt) – WordPress.org-Stil Plugin-Readme
 
 ## Lokal
 
 - Source: dieses Repo
-- WordPress: typischerweise als Junction unter `wp-content/plugins/wp-auto-correction`
-- Dev-Site (Beispiel): `http://devel.test`
+- WordPress: Junction unter `wp-content/plugins/wp-auto-correction`
+- Einstellungen: `Einstellungen → Auto Correction`
+- Bulk: `Werkzeuge → Auto Correction Bulk`
 
 ## Anforderungen
 

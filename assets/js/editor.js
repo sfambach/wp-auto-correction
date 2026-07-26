@@ -1,14 +1,14 @@
 /**
- * Block editor sidebar for WP Auto Correction.
+ * Block editor sidebar for WP Auto Correction (stages 1–5 UI).
  */
 ( function ( wp ) {
 	const { registerPlugin } = wp.plugins;
 	const PluginDocumentSettingPanel =
 		( wp.editPost && wp.editPost.PluginDocumentSettingPanel ) ||
 		( wp.editor && wp.editor.PluginDocumentSettingPanel );
-	const { createElement: el, Fragment, useState, useEffect } = wp.element;
+	const { createElement: el, Fragment, useState, useEffect, useRef } = wp.element;
 	const { Button, Spinner, SelectControl, Notice, CheckboxControl } = wp.components;
-	const { useSelect, useDispatch, select, dispatch } = wp.data;
+	const { useSelect, useDispatch, select, dispatch, subscribe } = wp.data;
 	const apiFetch = wp.apiFetch;
 
 	if ( ! window.wpacEditor || ! PluginDocumentSettingPanel ) {
@@ -17,8 +17,33 @@
 
 	const i18n = window.wpacEditor.i18n;
 	const config = window.wpacEditor;
+	const settings = config.settings || {};
 
 	apiFetch.use( apiFetch.createNonceMiddleware( config.nonce ) );
+
+	function speak( text, lang ) {
+		if ( ! window.speechSynthesis || ! text ) {
+			return;
+		}
+		window.speechSynthesis.cancel();
+		const utter = new SpeechSynthesisUtterance( text );
+		utter.lang = ( lang || 'de-DE' ).replace( '_', '-' );
+		window.speechSynthesis.speak( utter );
+	}
+
+	function stopSpeak() {
+		if ( window.speechSynthesis ) {
+			window.speechSynthesis.cancel();
+		}
+	}
+
+	function plainFromEditor() {
+		const title = select( 'core/editor' ).getEditedPostAttribute( 'title' ) || '';
+		const content = select( 'core/editor' ).getEditedPostContent() || '';
+		const tmp = document.createElement( 'div' );
+		tmp.innerHTML = content.replace( /<!--[\s\S]*?-->/g, ' ' );
+		return ( title + '. ' + ( tmp.textContent || '' ) ).replace( /\s+/g, ' ' ).trim();
+	}
 
 	function ReviewItem( props ) {
 		const { item, decision, onChange } = props;
@@ -68,6 +93,18 @@
 							} ),
 				  } )
 				: null,
+			item.type === 'semantic' && item.pattern_key
+				? el( CheckboxControl, {
+						label: i18n.ignorePattern,
+						checked: !! decision.ignore_pattern,
+						onChange: ( value ) =>
+							onChange( {
+								...decision,
+								ignore_pattern: value,
+								action: value ? 'skip' : decision.action,
+							} ),
+				  } )
+				: null,
 			el(
 				'div',
 				{ className: 'wpac-review-actions' },
@@ -113,9 +150,12 @@
 		const [ reviews, setReviews ] = useState( Array.isArray( config.reviews ) ? config.reviews : [] );
 		const [ decisions, setDecisions ] = useState( {} );
 		const [ stats, setStats ] = useState( null );
+		const [ hints, setHints ] = useState( [] );
 		const [ includeSemantic, setIncludeSemantic ] = useState(
-			! ( config.settings && config.settings.semanticEnabled === false )
+			settings.semanticEnabled !== false
 		);
+		const liveTimer = useRef( null );
+		const lastHintText = useRef( '' );
 
 		useEffect( () => {
 			const initial = {};
@@ -125,10 +165,56 @@
 					action: 'pending',
 					chosen: item.suggestions && item.suggestions[ 0 ] ? item.suggestions[ 0 ] : item.original,
 					apply_similar: false,
+					ignore_pattern: false,
 				};
 			} );
 			setDecisions( initial );
 		}, [ reviews ] );
+
+		useEffect( () => {
+			if ( ! settings.liveAssistEnabled ) {
+				return undefined;
+			}
+
+			const delay = settings.liveAssistDelay || 1800;
+			const unsubscribe = subscribe( () => {
+				if ( liveTimer.current ) {
+					clearTimeout( liveTimer.current );
+				}
+				liveTimer.current = setTimeout( () => {
+					const text = plainFromEditor();
+					if ( ! text || text === lastHintText.current ) {
+						return;
+					}
+					lastHintText.current = text;
+					apiFetch( {
+						path: '/wpac/v1/live-hint',
+						method: 'POST',
+						data: {
+							text: text,
+							language: settings.language || 'de-DE',
+						},
+					} )
+						.then( ( response ) => {
+							if ( response && response.enabled === false ) {
+								setHints( [] );
+								return;
+							}
+							setHints( Array.isArray( response.hints ) ? response.hints : [] );
+						} )
+						.catch( () => {
+							/* ignore live errors */
+						} );
+				}, delay );
+			} );
+
+			return () => {
+				unsubscribe();
+				if ( liveTimer.current ) {
+					clearTimeout( liveTimer.current );
+				}
+			};
+		}, [] );
 
 		function updateEditorContent( title, content ) {
 			const blocks = wp.blocks.parse( content );
@@ -213,6 +299,25 @@
 				.finally( () => setBusy( false ) );
 		}
 
+		function readReviews() {
+			const parts = reviews.map( ( item, index ) => {
+				const suggestion =
+					( decisions[ item.id ] && decisions[ item.id ].chosen ) ||
+					( item.suggestions && item.suggestions[ 0 ] ) ||
+					'';
+				return (
+					( index + 1 ) +
+					'. ' +
+					( item.message || '' ) +
+					'. Original: ' +
+					( item.original || '' ) +
+					'. Vorschlag: ' +
+					suggestion
+				);
+			} );
+			speak( parts.join( '. ' ), settings.language );
+		}
+
 		return el(
 			PluginDocumentSettingPanel,
 			{
@@ -238,6 +343,41 @@
 					busy ? i18n.correcting : i18n.correct
 				),
 				busy ? el( Spinner ) : null,
+				settings.readAloudEnabled
+					? el(
+							'div',
+							{ className: 'wpac-read-aloud' },
+							el(
+								Button,
+								{
+									variant: 'secondary',
+									isSmall: true,
+									onClick: () => speak( plainFromEditor(), settings.language ),
+								},
+								i18n.readAloud
+							),
+							reviews.length
+								? el(
+										Button,
+										{
+											variant: 'secondary',
+											isSmall: true,
+											onClick: readReviews,
+										},
+										i18n.readReviews
+								  )
+								: null,
+							el(
+								Button,
+								{
+									variant: 'tertiary',
+									isSmall: true,
+									onClick: stopSpeak,
+								},
+								i18n.stopReading
+							)
+					  )
+					: null,
 				stats
 					? el(
 							'p',
@@ -261,6 +401,20 @@
 					: null,
 				message ? el( Notice, { status: 'success', isDismissible: false }, message ) : null,
 				error ? el( Notice, { status: 'error', isDismissible: false }, error ) : null,
+				settings.liveAssistEnabled && hints.length
+					? el(
+							'div',
+							{ className: 'wpac-live-hints' },
+							el( 'h3', null, i18n.liveHints ),
+							hints.map( ( hint, index ) =>
+								el(
+									'p',
+									{ key: 'hint-' + index, className: 'wpac-live-hint' },
+									hint.message || hint.original
+								)
+							)
+					  )
+					: null,
 				reviews.length
 					? el(
 							'div',
@@ -275,6 +429,7 @@
 										action: 'pending',
 										chosen: item.suggestions && item.suggestions[ 0 ],
 										apply_similar: false,
+										ignore_pattern: false,
 									},
 									onChange: ( next ) =>
 										setDecisions( ( prev ) => ( {

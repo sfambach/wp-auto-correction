@@ -66,7 +66,8 @@ final class OllamaProvider implements ProviderInterface {
 		}
 
 		$patterns = isset( $context['patterns'] ) && is_array( $context['patterns'] ) ? $context['patterns'] : array();
-		$prompt   = PromptHelper::build( $text, $language, $patterns );
+		$profile  = isset( $context['profile'] ) && is_array( $context['profile'] ) ? $context['profile'] : array();
+		$prompt   = PromptHelper::build( $text, $language, $patterns, $profile );
 
 		$response = wp_remote_post(
 			$this->endpoint . '/api/chat',

@@ -44,8 +44,11 @@ final class Settings {
 			'semantic_model'      => '',
 			'ollama_endpoint'     => 'http://127.0.0.1:11434',
 			'ollama_model'        => 'llama3.2',
-			// Stage 3 – writing assist (stub).
+			// Stage 3 – live assist.
 			'live_assist_enabled' => false,
+			'live_assist_delay'   => 1800,
+			// Stage 4 – read aloud defaults (client-side).
+			'read_aloud_enabled'  => true,
 		);
 	}
 
@@ -187,8 +190,11 @@ final class Settings {
 			$out['ollama_model'] = sanitize_text_field( $settings['ollama_model'] );
 		}
 
-		// Stage 3 remains off until implemented.
-		$out['live_assist_enabled'] = false;
+		$out['live_assist_enabled'] = ! empty( $settings['live_assist_enabled'] );
+		$out['read_aloud_enabled']  = ! isset( $settings['read_aloud_enabled'] ) || ! empty( $settings['read_aloud_enabled'] );
+
+		$delay = isset( $settings['live_assist_delay'] ) ? (int) $settings['live_assist_delay'] : 1800;
+		$out['live_assist_delay'] = max( 800, min( 10000, $delay ) );
 
 		return $out;
 	}

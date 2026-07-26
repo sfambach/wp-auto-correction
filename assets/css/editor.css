@@ -29,10 +29,28 @@
 	color: #50575e;
 }
 
-.wpac-similar {
-	display: block;
-	margin: 8px 0;
+.wpac-read-aloud {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 10px 0;
+}
+
+.wpac-live-hints {
+	margin-top: 12px;
+	padding-top: 8px;
+	border-top: 1px dashed #dcdcde;
+}
+
+.wpac-live-hints h3 {
+	margin: 0 0 6px;
+	font-size: 13px;
+}
+
+.wpac-live-hint {
+	margin: 0 0 6px;
 	font-size: 12px;
+	color: #3c434a;
 }
 
 .wpac-reviews {
